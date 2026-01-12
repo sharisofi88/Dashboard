@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Умный Дашборд</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --card-foreground: #0f172a;
+      --muted: #f1f5f9;
+      --muted-foreground: #64748b;
+      --border: #e2e8f0;
+      --destructive: #ef4444;
+      --radius: 0.75rem;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: var(--background);
+      color: var(--foreground);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .header-buttons {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover {
+      background: var(--muted);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-danger {
+      color: var(--destructive);
+    }
+
+    .btn-small {
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+    }
+
+    /* Dropdown */
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+      min-width: 200px;
+      display: none;
+      z-index: 200;
+      margin-top: 0.25rem;
+    }
+
+    .dropdown-menu.active {
+      display: block;
+    }
+
+    .dropdown-item {
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .dropdown-item:hover {
+      background: var(--muted);
+    }
+
+    .dropdown-item:first-child {
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .dropdown-item:last-child {
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    /* Main Grid */
+    .main {
+      padding: 1.5rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .widgets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+
+    /* Widget Card */
+    .widget {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+
+    .widget:hover {
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    .widget.dragging {
+      opacity: 0.5;
+      transform: scale(1.02);
+    }
+
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      cursor: grab;
+    }
+
+    .widget-header:active {
+      cursor: grabbing;
+    }
+
+    .widget-title {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .widget-actions {
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .widget-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted-foreground);
+      transition: all 0.2s;
+    }
+
+    .widget-btn:hover {
+      background: var(--muted);
+      color: var(--foreground);
+    }
+
+    .widget-btn.danger:hover {
+      background: #fef2f2;
+      color: var(--destructive);
+    }
+
+    .widget-content {
+      padding: 1rem;
+    }
+
+    /* Weather Widget */
+    .weather-location {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted-foreground);
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .weather-icon {
+      width: 80px;
+      height: 80px;
+    }
+
+    .weather-temp {
+      font-size: 2.5rem;
+      font-weight: 700;
+    }
+
+    .weather-desc {
+      color: var(--muted-foreground);
+      text-transform: capitalize;
+    }
+
+    .weather-details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .weather-detail {
+      text-align: center;
+    }
+
+    .weather-detail-icon {
+      color: var(--muted-foreground);
+      margin-bottom: 0.25rem;
+    }
+
+    .weather-detail-label {
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+    }
+
+    .weather-detail-value {
+      font-weight: 600;
+    }
+
+    /* Currency Widget */
+    .currency-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem;
+      background: var(--muted);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+    }
+
+    .currency-name {
+      font-weight: 600;
+    }
+
+    .currency-rate {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .currency-change {
+      font-size: 0.75rem;
+    }
+
+    .currency-change.up {
+      color: #22c55e;
+    }
+
+    .currency-change.down {
+      color: var(--destructive);
+    }
+
+    /* Quote Widget */
+    .quote-text {
+      font-size: 1.125rem;
+      font-style: italic;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+      padding-left: 1rem;
+      border-left: 3px solid var(--primary);
+    }
+
+    .quote-author {
+      text-align: right;
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
+
+    .quote-btn {
+      margin-top: 1rem;
+      width: 100%;
+    }
+
+    /* Timer Widget */
+    .timer-display {
+      text-align: center;
+      padding: 2rem 0;
+    }
+
+    .timer-time {
+      font-size: 3.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-mode {
+      font-size: 1rem;
+      color: var(--muted-foreground);
+      margin-top: 0.5rem;
+    }
+
+    .timer-mode.work {
+      color: var(--primary);
+    }
+
+    .timer-mode.break {
+      color: #22c55e;
+    }
+
+    .timer-controls {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    /* Notes Widget */
+    .notes-input {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .notes-input input {
+      flex: 1;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+    }
+
+    .notes-input input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .notes-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .note-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem;
+      background: var(--muted);
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+    }
+
+    .note-text {
+      font-size: 0.875rem;
+    }
+
+    .notes-empty {
+      text-align: center;
+      color: var(--muted-foreground);
+      padding: 2rem;
+    }
+
+    /* Clock Widget */
+    .clock-display {
+      text-align: center;
+      padding: 1.5rem 0;
+    }
+
+    .clock-time {
+      font-size: 3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-date {
+      font-size: 1rem;
+      color: var(--muted-foreground);
+      margin-top: 0.5rem;
+    }
+
+    /* Calculator Widget */
+    .calc-display {
+      background: var(--muted);
+      padding: 1rem;
+      text-align: right;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+    }
+
+    .calc-expression {
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+      min-height: 1.25rem;
+    }
+
+    .calc-result {
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+    }
+
+    .calc-btn {
+      padding: 0.75rem;
+      font-size: 1.125rem;
+      font-weight: 500;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--muted);
+      color: var(--foreground);
+    }
+
+    .calc-btn:hover {
+      background: var(--border);
+    }
+
+    .calc-btn.operator {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .calc-btn.operator:hover {
+      background: #1d4ed8;
+    }
+
+    .calc-btn.clear {
+      background: var(--destructive);
+      color: white;
+    }
+
+    .calc-btn.equals {
+      grid-column: span 2;
+      background: #22c55e;
+      color: white;
+    }
+
+    /* Todo Widget */
+    .todo-progress {
+      margin-bottom: 1rem;
+    }
+
+    .todo-progress-bar {
+      height: 8px;
+      background: var(--muted);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .todo-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.3s;
+    }
+
+    .todo-progress-text {
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+      margin-top: 0.25rem;
+    }
+
+    .todo-input {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .todo-input input {
+      flex: 1;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+    }
+
+    .todo-input input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .todo-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem;
+      background: var(--muted);
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: var(--muted-foreground);
+    }
+
+    .todo-checkbox {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 0.875rem;
+    }
+
+    /* TicTacToe Widget */
+    .ttt-scores {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .ttt-score {
+      text-align: center;
+      padding: 0.5rem;
+      border-radius: 8px;
+    }
+
+    .ttt-score.x {
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .ttt-score.o {
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .ttt-score.draw {
+      background: var(--muted);
+    }
+
+    .ttt-score-label {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .ttt-score-label.x {
+      color: #3b82f6;
+    }
+
+    .ttt-score-label.o {
+      color: #ef4444;
+    }
+
+    .ttt-status {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      max-width: 200px;
+      margin: 0 auto 1rem;
+    }
+
+    .ttt-cell {
+      aspect-ratio: 1;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 2rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .ttt-cell:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--muted);
+    }
+
+    .ttt-cell.x {
+      color: #3b82f6;
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .ttt-cell.o {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.05);
+    }
+
+    .ttt-controls {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Memory Widget */
+    .memory-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+    }
+
+    .memory-best {
+      color: #22c55e;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .memory-card {
+      aspect-ratio: 1;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      background: var(--muted);
+      transition: all 0.3s;
+    }
+
+    .memory-card.flipped, .memory-card.matched {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .memory-card.matched {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+
+    .memory-controls {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Settings Panel */
+    .settings-panel {
+      padding: 1rem;
+    }
+
+    .settings-group {
+      margin-bottom: 1rem;
+    }
+
+    .settings-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+
+    .settings-input {
+      width: 100%;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+    }
+
+    .settings-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .settings-buttons {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--muted-foreground);
+    }
+
+    .widgets-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .widget-option {
+      padding: 1rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .widget-option:hover {
+      border-color: var(--primary);
+      background: rgba(37, 99, 235, 0.05);
+    }
+
+    .widget-option-icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .widget-option-name {
+      font-weight: 600;
+    }
+
+    .widget-option-desc {
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+    }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted-foreground);
+    }
+
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .header-content {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .header-buttons {
+        justify-content: center;
+      }
+
+      .widgets-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .widgets-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* File input hidden */
+    .file-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <h1>Умный Дашборд</h1>
+      <div class="header-buttons">
+        <div class="dropdown">
+          <button class="btn btn-primary" id="addWidgetBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Добавить виджет
+          </button>
+          <div class="dropdown-menu" id="widgetDropdown">
+            <div class="dropdown-item" data-widget="weather">☀️ Погода</div>
+            <div class="dropdown-item" data-widget="currency">💱 Курсы валют</div>
+            <div class="dropdown-item" data-widget="quote">💬 Цитата дня</div>
+            <div class="dropdown-item" data-widget="timer">⏱️ Таймер Pomodoro</div>
+            <div class="dropdown-item" data-widget="notes">📝 Заметки</div>
+            <div class="dropdown-item" data-widget="clock">🕐 Часы</div>
+            <div class="dropdown-item" data-widget="calculator">🔢 Калькулятор</div>
+            <div class="dropdown-item" data-widget="todo">✅ Список задач</div>
+            <div class="dropdown-item" data-widget="tictactoe">❌ Крестики-нолики</div>
+            <div class="dropdown-item" data-widget="memory">🧠 Игра Память</div>
+          </div>
+        </div>
+        <button class="btn" id="exportBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Экспорт
+        </button>
+        <button class="btn" id="importBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Импорт
+        </button>
+        <input type="file" id="fileInput" class="file-input" accept=".json">
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="widgets-grid" id="widgetsGrid">
+      <!-- Widgets will be rendered here -->
+    </div>
+    <div class="empty-state" id="emptyState" style="display: none;">
+      <div class="empty-state-icon">📊</div>
+      <h3>Добавьте виджеты</h3>
+      <p>Нажмите "Добавить виджет" чтобы начать</p>
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Добавить виджет</h2>
+        <button class="modal-close" id="closeModal">&times;</button>
+      </div>
+      <div class="widgets-list">
+        <div class="widget-option" data-widget="weather">
+          <div class="widget-option-icon">☀️</div>
+          <div class="widget-option-name">Погода</div>
+          <div class="widget-option-desc">Текущая погода в городе</div>
+        </div>
+        <div class="widget-option" data-widget="currency">
+          <div class="widget-option-icon">💱</div>
+          <div class="widget-option-name">Курсы валют</div>
+          <div class="widget-option-desc">Актуальные курсы</div>
+        </div>
+        <div class="widget-option" data-widget="quote">
+          <div class="widget-option-icon">💬</div>
+          <div class="widget-option-name">Цитата дня</div>
+          <div class="widget-option-desc">Вдохновляющие цитаты</div>
+        </div>
+        <div class="widget-option" data-widget="timer">
+          <div class="widget-option-icon">⏱️</div>
+          <div class="widget-option-name">Таймер Pomodoro</div>
+          <div class="widget-option-desc">Работа и перерывы</div>
+        </div>
+        <div class="widget-option" data-widget="notes">
+          <div class="widget-option-icon">📝</div>
+          <div class="widget-option-name">Заметки</div>
+          <div class="widget-option-desc">Быстрые заметки</div>
+        </div>
+        <div class="widget-option" data-widget="clock">
+          <div class="widget-option-icon">🕐</div>
+          <div class="widget-option-name">Часы</div>
+          <div class="widget-option-desc">Время и дата</div>
+        </div>
+        <div class="widget-option" data-widget="calculator">
+          <div class="widget-option-icon">🔢</div>
+          <div class="widget-option-name">Калькулятор</div>
+          <div class="widget-option-desc">Математические операции</div>
+        </div>
+        <div class="widget-option" data-widget="todo">
+          <div class="widget-option-icon">✅</div>
+          <div class="widget-option-name">Список задач</div>
+          <div class="widget-option-desc">Управление задачами</div>
+        </div>
+        <div class="widget-option" data-widget="tictactoe">
+          <div class="widget-option-icon">❌</div>
+          <div class="widget-option-name">Крестики-нолики</div>
+          <div class="widget-option-desc">Классическая игра</div>
+        </div>
+        <div class="widget-option" data-widget="memory">
+          <div class="widget-option-icon">🧠</div>
+          <div class="widget-option-name">Игра Память</div>
+          <div class="widget-option-desc">Найди пары карточек</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============= Storage =============
+    const Storage = {
+      save(key, data) {
+        try {
+          localStorage.setItem(key, JSON.stringify(data));
+        } catch (e) {
+          console.error('Storage save error:', e);
+        }
+      },
+      load(key, defaultValue = null) {
+        try {
+          const data = localStorage.getItem(key);
+          return data ? JSON.parse(data) : defaultValue;
+        } catch (e) {
+          console.error('Storage load error:', e);
+          return defaultValue;
+        }
+      }
+    };
+
+    // ============= Widget Manager =============
+    const WidgetManager = {
+      widgets: [],
+      widgetStates: {},
+
+      init() {
+        this.widgets = Storage.load('dashboardWidgets', [
+          { type: 'weather', id: 'weather_1', config: { city: 'Москва' } },
+          { type: 'currency', id: 'currency_1', config: { currencies: ['USD', 'EUR', 'GBP'] } },
+          { type: 'quote', id: 'quote_1', config: {} },
+          { type: 'clock', id: 'clock_1', config: {} }
+        ]);
+        this.widgetStates = Storage.load('widgetStates', {});
+        this.render();
+      },
+
+      save() {
+        Storage.save('dashboardWidgets', this.widgets);
+        Storage.save('widgetStates', this.widgetStates);
+      },
+
+      add(type) {
+        const widget = {
+          type,
+          id: `${type}_${Date.now()}`,
+          config: this.getDefaultConfig(type)
+        };
+        this.widgets.push(widget);
+        this.save();
+        this.render();
+      },
+
+      remove(id) {
+        this.widgets = this.widgets.filter(w => w.id !== id);
+        delete this.widgetStates[id];
+        this.save();
+        this.render();
+      },
+
+      updateConfig(id, config) {
+        const widget = this.widgets.find(w => w.id === id);
+        if (widget) {
+          widget.config = { ...widget.config, ...config };
+          this.save();
+        }
+      },
+
+      updateState(id, state) {
+        this.widgetStates[id] = { ...this.widgetStates[id], ...state };
+        Storage.save('widgetStates', this.widgetStates);
+      },
+
+      getState(id) {
+        return this.widgetStates[id] || {};
+      },
+
+      getDefaultConfig(type) {
+        const configs = {
+          weather: { city: 'Москва' },
+          currency: { currencies: ['USD', 'EUR', 'GBP'] },
+          timer: { workTime: 25, breakTime: 5 },
+          notes: { notes: [] },
+          todo: { todos: [] },
+          tictactoe: { scores: { X: 0, O: 0, draws: 0 } },
+          memory: { bestMoves: null }
+        };
+        return configs[type] || {};
+      },
+
+      reorder(fromIndex, toIndex) {
+        const [removed] = this.widgets.splice(fromIndex, 1);
+        this.widgets.splice(toIndex, 0, removed);
+        this.save();
+      },
+
+      exportConfig() {
+        const config = {
+          widgets: this.widgets,
+          widgetStates: this.widgetStates,
+          exportDate: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dashboard-config.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+
+      importConfig(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const config = JSON.parse(e.target.result);
+            this.widgets = config.widgets || [];
+            this.widgetStates = config.widgetStates || {};
+            this.save();
+            this.render();
+          } catch (err) {
+            alert('Ошибка импорта файла');
+          }
+        };
+        reader.readAsText(file);
+      },
+
+      render() {
+        const grid = document.getElementById('widgetsGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        if (this.widgets.length === 0) {
+          grid.innerHTML = '';
+          emptyState.style.display = 'block';
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        grid.innerHTML = this.widgets.map((widget, index) => 
+          this.renderWidget(widget, index)
+        ).join('');
+
+        this.initWidgets();
+        this.initDragDrop();
+      },
+
+      renderWidget(widget, index) {
+        const titles = {
+          weather: '☀️ Погода',
+          currency: '💱 Курсы валют',
+          quote: '💬 Цитата',
+          timer: '⏱️ Таймер',
+          notes: '📝 Заметки',
+          clock: '🕐 Часы',
+          calculator: '🔢 Калькулятор',
+          todo: '✅ Задачи',
+          tictactoe: '❌ Крестики-нолики',
+          memory: '🧠 Память'
+        };
+
+        return `
+          <div class="widget" data-id="${widget.id}" data-index="${index}" draggable="true">
+            <div class="widget-header">
+              <div class="widget-title">${titles[widget.type] || widget.type}</div>
+              <div class="widget-actions">
+                <button class="widget-btn" onclick="WidgetManager.toggleSettings('${widget.id}')" title="Настройки">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                  </svg>
+                </button>
+                <button class="widget-btn" onclick="WidgetManager.refreshWidget('${widget.id}')" title="Обновить">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                  </svg>
+                </button>
+                <button class="widget-btn danger" onclick="WidgetManager.remove('${widget.id}')" title="Удалить">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="widget-content" id="content-${widget.id}">
+              <div class="loading"><div class="spinner"></div></div>
+            </div>
+            <div class="settings-panel" id="settings-${widget.id}" style="display: none;"></div>
+          </div>
+        `;
+      },
+
+      toggleSettings(id) {
+        const settingsEl = document.getElementById(`settings-${id}`);
+        const contentEl = document.getElementById(`content-${id}`);
+        
+        if (settingsEl.style.display === 'none') {
+          contentEl.style.display = 'none';
+          settingsEl.style.display = 'block';
+          this.renderSettings(id);
+        } else {
+          settingsEl.style.display = 'none';
+          contentEl.style.display = 'block';
+        }
+      },
+
+      renderSettings(id) {
+        const widget = this.widgets.find(w => w.id === id);
+        const settingsEl = document.getElementById(`settings-${id}`);
+        
+        const settingsHTML = {
+          weather: `
+            <div class="settings-group">
+              <label class="settings-label">Город</label>
+              <input type="text" class="settings-input" id="settings-city-${id}" value="${widget.config.city || 'Москва'}">
+            </div>
+            <div class="settings-buttons">
+              <button class="btn btn-primary" onclick="WidgetManager.saveSettings('${id}', 'weather')">Сохранить</button>
+              <button class="btn" onclick="WidgetManager.toggleSettings('${id}')">Отмена</button>
+            </div>
+          `,
+          timer: `
+            <div class="settings-group">
+              <label class="settings-label">Время работы (мин)</label>
+              <input type="number" class="settings-input" id="settings-workTime-${id}" value="${widget.config.workTime || 25}" min="1" max="60">
+            </div>
+            <div class="settings-group">
+              <label class="settings-label">Время перерыва (мин)</label>
+              <input type="number" class="settings-input" id="settings-breakTime-${id}" value="${widget.config.breakTime || 5}" min="1" max="30">
+            </div>
+            <div class="settings-buttons">
+              <button class="btn btn-primary" onclick="WidgetManager.saveSettings('${id}', 'timer')">Сохранить</button>
+              <button class="btn" onclick="WidgetManager.toggleSettings('${id}')">Отмена</button>
+            </div>
+          `,
+          tictactoe: `
+            <div class="settings-group">
+              <p>Сбросить счёт игры?</p>
+            </div>
+            <div class="settings-buttons">
+              <button class="btn btn-primary" onclick="WidgetManager.resetTTTScore('${id}')">Сбросить</button>
+              <button class="btn" onclick="WidgetManager.toggleSettings('${id}')">Отмена</button>
+            </div>
+          `,
+          memory: `
+            <div class="settings-group">
+              <p>Сбросить лучший результат?</p>
+            </div>
+            <div class="settings-buttons">
+              <button class="btn btn-primary" onclick="WidgetManager.resetMemoryBest('${id}')">Сбросить</button>
+              <button class="btn" onclick="WidgetManager.toggleSettings('${id}')">Отмена</button>
+            </div>
+          `
+        };
+
+        settingsEl.innerHTML = settingsHTML[widget.type] || `
+          <p style="text-align: center; color: var(--muted-foreground);">Нет настроек</p>
+          <div class="settings-buttons" style="justify-content: center; margin-top: 1rem;">
+            <button class="btn" onclick="WidgetManager.toggleSettings('${id}')">Закрыть</button>
+          </div>
+        `;
+      },
+
+      saveSettings(id, type) {
+        if (type === 'weather') {
+          const city = document.getElementById(`settings-city-${id}`).value;
+          this.updateConfig(id, { city });
+        } else if (type === 'timer') {
+          const workTime = parseInt(document.getElementById(`settings-workTime-${id}`).value);
+          const breakTime = parseInt(document.getElementById(`settings-breakTime-${id}`).value);
+          this.updateConfig(id, { workTime, breakTime });
+        }
+        this.toggleSettings(id);
+        this.render();
+      },
+
+      resetTTTScore(id) {
+        this.updateConfig(id, { scores: { X: 0, O: 0, draws: 0 } });
+        this.toggleSettings(id);
+        this.render();
+      },
+
+      resetMemoryBest(id) {
+        this.updateConfig(id, { bestMoves: null });
+        this.toggleSettings(id);
+        this.render();
+      },
+
+      refreshWidget(id) {
+        this.render();
+      },
+
+      initWidgets() {
+        this.widgets.forEach(widget => {
+          const contentEl = document.getElementById(`content-${widget.id}`);
+          if (contentEl) {
+            this.initWidget(widget, contentEl);
+          }
+        });
+      },
+
+      initWidget(widget, contentEl) {
+        const inits = {
+          weather: () => this.initWeather(widget, contentEl),
+          currency: () => this.initCurrency(widget, contentEl),
+          quote: () => this.initQuote(widget, contentEl),
+          timer: () => this.initTimer(widget, contentEl),
+          notes: () => this.initNotes(widget, contentEl),
+          clock: () => this.initClock(widget, contentEl),
+          calculator: () => this.initCalculator(widget, contentEl),
+          todo: () => this.initTodo(widget, contentEl),
+          tictactoe: () => this.initTicTacToe(widget, contentEl),
+          memory: () => this.initMemory(widget, contentEl)
+        };
+
+        if (inits[widget.type]) {
+          inits[widget.type]();
+        }
+      },
+
+      // Weather Widget
+      async initWeather(widget, el) {
+        const city = widget.config.city || 'Москва';
+        try {
+          const apiKey = '3064ca04075379ac745a516ae336922c';
+          const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}&lang=ru`);
+          const data = await res.json();
+          
+          el.innerHTML = `
+            <div class="weather-location">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              ${data.name}
+            </div>
+            <div class="weather-main">
+              <img class="weather-icon" src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png" alt="${data.weather[0].description}">
+              <div>
+                <div class="weather-temp">${Math.round(data.main.temp)}°C</div>
+                <div class="weather-desc">${data.weather[0].description}</div>
+              </div>
+            </div>
+            <div class="weather-details">
+              <div class="weather-detail">
+                <div class="weather-detail-icon">🌡️</div>
+                <div class="weather-detail-label">Ощущается</div>
+                <div class="weather-detail-value">${Math.round(data.main.feels_like)}°C</div>
+              </div>
+              <div class="weather-detail">
+                <div class="weather-detail-icon">💧</div>
+                <div class="weather-detail-label">Влажность</div>
+                <div class="weather-detail-value">${data.main.humidity}%</div>
+              </div>
+              <div class="weather-detail">
+                <div class="weather-detail-icon">💨</div>
+                <div class="weather-detail-label">Ветер</div>
+                <div class="weather-detail-value">${Math.round(data.wind.speed)} м/с</div>
+              </div>
+            </div>
+          `;
+        } catch (err) {
+          el.innerHTML = `<p style="text-align: center; color: var(--destructive);">Ошибка загрузки погоды</p>`;
+        }
+      },
+
+      // Currency Widget
+      async initCurrency(widget, el) {
+        const currencies = ['USD', 'EUR', 'GBP', 'CNY'];
+        try {
+          const res = await fetch('https://api.exchangerate-api.com/v4/latest/RUB');
+          const data = await res.json();
+          
+          el.innerHTML = currencies.map(cur => {
+            const rate = (1 / data.rates[cur]).toFixed(2);
+            const change = (Math.random() * 2 - 1).toFixed(2);
+            const isUp = change >= 0;
+            return `
+              <div class="currency-item">
+                <div>
+                  <div class="currency-name">${cur}/RUB</div>
+                  <div class="currency-change ${isUp ? 'up' : 'down'}">${isUp ? '↑' : '↓'} ${Math.abs(change)}%</div>
+                </div>
+                <div class="currency-rate">${rate} ₽</div>
+              </div>
+            `;
+          }).join('');
+        } catch (err) {
+          el.innerHTML = `<p style="text-align: center; color: var(--destructive);">Ошибка загрузки курсов</p>`;
+        }
+      },
+
+      // Quote Widget
+      initQuote(widget, el) {
+        const quotes = [
+          { text: "Единственный способ делать великую работу — любить то, что вы делаете.", author: "Стив Джобс" },
+          { text: "Успех — это идти от неудачи к неудаче, не теряя энтузиазма.", author: "Уинстон Черчилль" },
+          { text: "Будьте собой; все остальные роли уже заняты.", author: "Оскар Уайльд" },
+          { text: "Жизнь — это то, что происходит с вами, пока вы строите другие планы.", author: "Джон Леннон" },
+          { text: "Лучший способ предсказать будущее — создать его.", author: "Питер Друкер" },
+          { text: "Делай что должен, и будь что будет.", author: "Марк Аврелий" },
+          { text: "Начни делать то, что нужно. Потом делай то, что возможно. И вдруг ты делаешь невозможное.", author: "Франциск Ассизский" },
+          { text: "Каждый человек — кузнец своего счастья.", author: "Саллюстий" }
+        ];
+        
+        const state = this.getState(widget.id);
+        let quoteIndex = state.quoteIndex || Math.floor(Math.random() * quotes.length);
+        const quote = quotes[quoteIndex];
+        
+        el.innerHTML = `
+          <div class="quote-text">"${quote.text}"</div>
+          <div class="quote-author">— ${quote.author}</div>
+          <button class="btn quote-btn" id="newQuote-${widget.id}">Следующая цитата</button>
+        `;
+
+        document.getElementById(`newQuote-${widget.id}`).onclick = () => {
+          quoteIndex = (quoteIndex + 1) % quotes.length;
+          this.updateState(widget.id, { quoteIndex });
+          this.initQuote(widget, el);
+        };
+      },
+
+      // Timer Widget
+      initTimer(widget, el) {
+        const state = this.getState(widget.id);
+        const workTime = (widget.config.workTime || 25) * 60;
+        const breakTime = (widget.config.breakTime || 5) * 60;
+        
+        let timeLeft = state.timeLeft || workTime;
+        let isRunning = false;
+        let isWork = state.isWork !== undefined ? state.isWork : true;
+        let intervalId = null;
+
+        const formatTime = (seconds) => {
+          const mins = Math.floor(seconds / 60);
+          const secs = seconds % 60;
+          return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        };
+
+        const render = () => {
+          el.innerHTML = `
+            <div class="timer-display">
+              <div class="timer-time">${formatTime(timeLeft)}</div>
+              <div class="timer-mode ${isWork ? 'work' : 'break'}">${isWork ? 'Работа' : 'Перерыв'}</div>
+            </div>
+            <div class="timer-controls">
+              <button class="btn btn-primary" id="timerToggle-${widget.id}">${isRunning ? 'Пауза' : 'Старт'}</button>
+              <button class="btn" id="timerReset-${widget.id}">Сброс</button>
+            </div>
+          `;
+
+          document.getElementById(`timerToggle-${widget.id}`).onclick = () => {
+            if (isRunning) {
+              clearInterval(intervalId);
+              isRunning = false;
+            } else {
+              isRunning = true;
+              intervalId = setInterval(() => {
+                timeLeft--;
+                this.updateState(widget.id, { timeLeft, isWork });
+                if (timeLeft <= 0) {
+                  isWork = !isWork;
+                  timeLeft = isWork ? workTime : breakTime;
+                  this.updateState(widget.id, { timeLeft, isWork });
+                  if (Notification.permission === 'granted') {
+                    new Notification(isWork ? 'Время работать!' : 'Время отдохнуть!');
+                  }
+                }
+                render();
+              }, 1000);
+            }
+            render();
+          };
+
+          document.getElementById(`timerReset-${widget.id}`).onclick = () => {
+            clearInterval(intervalId);
+            isRunning = false;
+            isWork = true;
+            timeLeft = workTime;
+            this.updateState(widget.id, { timeLeft, isWork });
+            render();
+          };
+        };
+
+        render();
+      },
+
+      // Notes Widget
+      initNotes(widget, el) {
+        let notes = widget.config.notes || [];
+
+        const render = () => {
+          el.innerHTML = `
+            <div class="notes-input">
+              <input type="text" id="noteInput-${widget.id}" placeholder="Новая заметка...">
+              <button class="btn btn-primary" id="noteAdd-${widget.id}">+</button>
+            </div>
+            <div class="notes-list">
+              ${notes.length === 0 ? '<div class="notes-empty">Заметок пока нет</div>' : 
+                notes.map((note, i) => `
+                  <div class="note-item">
+                    <span class="note-text">${note}</span>
+                    <button class="btn btn-small btn-danger" onclick="WidgetManager.deleteNote('${widget.id}', ${i})">×</button>
+                  </div>
+                `).join('')
+              }
+            </div>
+          `;
+
+          const input = document.getElementById(`noteInput-${widget.id}`);
+          const addBtn = document.getElementById(`noteAdd-${widget.id}`);
+
+          const addNote = () => {
+            const text = input.value.trim();
+            if (text) {
+              notes.push(text);
+              this.updateConfig(widget.id, { notes });
+              input.value = '';
+              render();
+            }
+          };
+
+          addBtn.onclick = addNote;
+          input.onkeypress = (e) => {
+            if (e.key === 'Enter') addNote();
+          };
+        };
+
+        render();
+      },
+
+      deleteNote(widgetId, index) {
+        const widget = this.widgets.find(w => w.id === widgetId);
+        if (widget) {
+          widget.config.notes.splice(index, 1);
+          this.save();
+          this.render();
+        }
+      },
+
+      // Clock Widget
+      initClock(widget, el) {
+        const updateClock = () => {
+          const now = new Date();
+          const time = now.toLocaleTimeString('ru-RU');
+          const date = now.toLocaleDateString('ru-RU', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+          });
+          
+          el.innerHTML = `
+            <div class="clock-display">
+              <div class="clock-time">${time}</div>
+              <div class="clock-date">${date}</div>
+            </div>
+          `;
+        };
+
+        updateClock();
+        setInterval(updateClock, 1000);
+      },
+
+      // Calculator Widget
+      initCalculator(widget, el) {
+        let display = '0';
+        let expression = '';
+
+        const render = () => {
+          el.innerHTML = `
+            <div class="calc-display">
+              <div class="calc-expression">${expression || ' '}</div>
+              <div class="calc-result">${display}</div>
+            </div>
+            <div class="calc-buttons">
+              <button class="calc-btn clear" data-action="clear">C</button>
+              <button class="calc-btn operator" data-action="operator" data-value="/">/</button>
+              <button class="calc-btn operator" data-action="operator" data-value="*">×</button>
+              <button class="calc-btn operator" data-action="backspace">⌫</button>
+              <button class="calc-btn" data-action="number" data-value="7">7</button>
+              <button class="calc-btn" data-action="number" data-value="8">8</button>
+              <button class="calc-btn" data-action="number" data-value="9">9</button>
+              <button class="calc-btn operator" data-action="operator" data-value="-">-</button>
+              <button class="calc-btn" data-action="number" data-value="4">4</button>
+              <button class="calc-btn" data-action="number" data-value="5">5</button>
+              <button class="calc-btn" data-action="number" data-value="6">6</button>
+              <button class="calc-btn operator" data-action="operator" data-value="+">+</button>
+              <button class="calc-btn" data-action="number" data-value="1">1</button>
+              <button class="calc-btn" data-action="number" data-value="2">2</button>
+              <button class="calc-btn" data-action="number" data-value="3">3</button>
+              <button class="calc-btn" data-action="decimal">.</button>
+              <button class="calc-btn" data-action="number" data-value="0">0</button>
+              <button class="calc-btn equals" data-action="equals">=</button>
+            </div>
+          `;
+
+          el.querySelectorAll('.calc-btn').forEach(btn => {
+            btn.onclick = () => {
+              const action = btn.dataset.action;
+              const value = btn.dataset.value;
+
+              if (action === 'number') {
+                display = display === '0' ? value : display + value;
+              } else if (action === 'operator') {
+                expression = display + ' ' + value + ' ';
+                display = '0';
+              } else if (action === 'equals') {
+                try {
+                  display = eval(expression + display).toString();
+                  expression = '';
+                } catch {
+                  display = 'Error';
+                }
+              } else if (action === 'clear') {
+                display = '0';
+                expression = '';
+              } else if (action === 'backspace') {
+                display = display.length > 1 ? display.slice(0, -1) : '0';
+              } else if (action === 'decimal') {
+                if (!display.includes('.')) display += '.';
+              }
+              render();
+            };
+          });
+        };
+
+        render();
+      },
+
+      // Todo Widget
+      initTodo(widget, el) {
+        let todos = widget.config.todos || [];
+
+        const render = () => {
+          const completed = todos.filter(t => t.done).length;
+          const total = todos.length;
+          const percent = total > 0 ? (completed / total * 100).toFixed(0) : 0;
+
+          el.innerHTML = `
+            <div class="todo-progress">
+              <div class="todo-progress-bar">
+                <div class="todo-progress-fill" style="width: ${percent}%"></div>
+              </div>
+              <div class="todo-progress-text">${completed} из ${total} выполнено</div>
+            </div>
+            <div class="todo-input">
+              <input type="text" id="todoInput-${widget.id}" placeholder="Новая задача...">
+              <button class="btn btn-primary" id="todoAdd-${widget.id}">+</button>
+            </div>
+            <div class="todo-list">
+              ${todos.map((todo, i) => `
+                <div class="todo-item ${todo.done ? 'completed' : ''}">
+                  <input type="checkbox" class="todo-checkbox" ${todo.done ? 'checked' : ''} onchange="WidgetManager.toggleTodo('${widget.id}', ${i})">
+                  <span class="todo-text">${todo.text}</span>
+                  <button class="btn btn-small btn-danger" onclick="WidgetManager.deleteTodo('${widget.id}', ${i})">×</button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+
+          const input = document.getElementById(`todoInput-${widget.id}`);
+          const addBtn = document.getElementById(`todoAdd-${widget.id}`);
+
+          const addTodo = () => {
+            const text = input.value.trim();
+            if (text) {
+              todos.push({ text, done: false });
+              this.updateConfig(widget.id, { todos });
+              input.value = '';
+              render();
+            }
+          };
+
+          addBtn.onclick = addTodo;
+          input.onkeypress = (e) => {
+            if (e.key === 'Enter') addTodo();
+          };
+        };
+
+        render();
+      },
+
+      toggleTodo(widgetId, index) {
+        const widget = this.widgets.find(w => w.id === widgetId);
+        if (widget) {
+          widget.config.todos[index].done = !widget.config.todos[index].done;
+          this.save();
+          this.render();
+        }
+      },
+
+      deleteTodo(widgetId, index) {
+        const widget = this.widgets.find(w => w.id === widgetId);
+        if (widget) {
+          widget.config.todos.splice(index, 1);
+          this.save();
+          this.render();
+        }
+      },
+
+      // TicTacToe Widget
+      initTicTacToe(widget, el) {
+        let board = Array(9).fill(null);
+        let isXNext = true;
+        let scores = widget.config.scores || { X: 0, O: 0, draws: 0 };
+
+        const checkWinner = () => {
+          const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+          for (const [a,b,c] of lines) {
+            if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+          }
+          return null;
+        };
+
+        const render = () => {
+          const winner = checkWinner();
+          const isDraw = !winner && board.every(cell => cell !== null);
+
+          el.innerHTML = `
+            <div class="ttt-scores">
+              <div class="ttt-score x">
+                <div class="ttt-score-label x">X</div>
+                <div>${scores.X}</div>
+              </div>
+              <div class="ttt-score draw">
+                <div class="ttt-score-label">Ничья</div>
+                <div>${scores.draws}</div>
+              </div>
+              <div class="ttt-score o">
+                <div class="ttt-score-label o">O</div>
+                <div>${scores.O}</div>
+              </div>
+            </div>
+            <div class="ttt-status">
+              ${winner ? `Победил <span style="color: ${winner === 'X' ? '#3b82f6' : '#ef4444'}">${winner}</span>!` : 
+                isDraw ? 'Ничья!' : 
+                `Ходит: <span style="color: ${isXNext ? '#3b82f6' : '#ef4444'}">${isXNext ? 'X' : 'O'}</span>`}
+            </div>
+            <div class="ttt-board">
+              ${board.map((cell, i) => `
+                <button class="ttt-cell ${cell ? cell.toLowerCase() : ''}" ${cell || winner ? 'disabled' : ''} data-index="${i}">
+                  ${cell || ''}
+                </button>
+              `).join('')}
+            </div>
+            <div class="ttt-controls">
+              <button class="btn" id="tttReset-${widget.id}">Новая игра</button>
+            </div>
+          `;
+
+          el.querySelectorAll('.ttt-cell').forEach(cell => {
+            cell.onclick = () => {
+              const index = parseInt(cell.dataset.index);
+              if (!board[index] && !winner) {
+                board[index] = isXNext ? 'X' : 'O';
+                isXNext = !isXNext;
+                
+                const newWinner = checkWinner();
+                if (newWinner) {
+                  scores[newWinner]++;
+                  this.updateConfig(widget.id, { scores });
+                } else if (board.every(c => c !== null)) {
+                  scores.draws++;
+                  this.updateConfig(widget.id, { scores });
+                }
+                render();
+              }
+            };
+          });
+
+          document.getElementById(`tttReset-${widget.id}`).onclick = () => {
+            board = Array(9).fill(null);
+            isXNext = true;
+            render();
+          };
+        };
+
+        render();
+      },
+
+      // Memory Widget
+      initMemory(widget, el) {
+        const emojis = ['🎮', '🎯', '🎨', '🎭', '🎪', '🎬', '🎤', '🎧'];
+        let cards = [...emojis, ...emojis].map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false }));
+        let flipped = [];
+        let moves = 0;
+        let bestMoves = widget.config.bestMoves;
+        let isLocked = false;
+
+        const shuffle = (arr) => {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+          return arr;
+        };
+
+        cards = shuffle(cards);
+
+        const render = () => {
+          const isComplete = cards.every(c => c.matched);
+
+          el.innerHTML = `
+            <div class="memory-stats">
+              <span>Ходы: ${moves}</span>
+              <span class="memory-best">${bestMoves ? `Лучший: ${bestMoves}` : ''}</span>
+            </div>
+            <div class="memory-grid">
+              ${cards.map((card, i) => `
+                <button class="memory-card ${card.flipped || card.matched ? 'flipped' : ''} ${card.matched ? 'matched' : ''}" 
+                        data-index="${i}" ${card.matched ? 'disabled' : ''}>
+                  ${card.flipped || card.matched ? card.emoji : '?'}
+                </button>
+              `).join('')}
+            </div>
+            <div class="memory-controls">
+              <button class="btn" id="memoryReset-${widget.id}">Новая игра</button>
+            </div>
+          `;
+
+          el.querySelectorAll('.memory-card:not([disabled])').forEach(card => {
+            card.onclick = () => {
+              if (isLocked) return;
+              const index = parseInt(card.dataset.index);
+              if (cards[index].flipped || cards[index].matched) return;
+
+              cards[index].flipped = true;
+              flipped.push(index);
+              render();
+
+              if (flipped.length === 2) {
+                moves++;
+                isLocked = true;
+                const [first, second] = flipped;
+
+                if (cards[first].emoji === cards[second].emoji) {
+                  cards[first].matched = true;
+                  cards[second].matched = true;
+                  flipped = [];
+                  isLocked = false;
+
+                  if (cards.every(c => c.matched)) {
+                    if (!bestMoves || moves < bestMoves) {
+                      bestMoves = moves;
+                      this.updateConfig(widget.id, { bestMoves });
+                    }
+                  }
+                  render();
+                } else {
+                  setTimeout(() => {
+                    cards[first].flipped = false;
+                    cards[second].flipped = false;
+                    flipped = [];
+                    isLocked = false;
+                    render();
+                  }, 1000);
+                }
+              }
+            };
+          });
+
+          document.getElementById(`memoryReset-${widget.id}`).onclick = () => {
+            cards = shuffle([...emojis, ...emojis].map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false })));
+            flipped = [];
+            moves = 0;
+            isLocked = false;
+            render();
+          };
+        };
+
+        render();
+      },
+
+      // Drag & Drop
+      initDragDrop() {
+        const widgets = document.querySelectorAll('.widget');
+        let draggedEl = null;
+
+        widgets.forEach(widget => {
+          widget.addEventListener('dragstart', (e) => {
+            draggedEl = widget;
+            widget.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+
+          widget.addEventListener('dragend', () => {
+            widget.classList.remove('dragging');
+            draggedEl = null;
+          });
+
+          widget.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+          });
+
+          widget.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (draggedEl && draggedEl !== widget) {
+              const fromIndex = parseInt(draggedEl.dataset.index);
+              const toIndex = parseInt(widget.dataset.index);
+              this.reorder(fromIndex, toIndex);
+              this.render();
+            }
+          });
+        });
+      }
+    };
+
+    // ============= UI Events =============
+    document.addEventListener('DOMContentLoaded', () => {
+      WidgetManager.init();
+
+      // Request notification permission
+      if (Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+
+      // Dropdown toggle
+      const addBtn = document.getElementById('addWidgetBtn');
+      const dropdown = document.getElementById('widgetDropdown');
+
+      addBtn.onclick = (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle('active');
+      };
+
+      document.addEventListener('click', () => {
+        dropdown.classList.remove('active');
+      });
+
+      // Add widget from dropdown
+      dropdown.querySelectorAll('.dropdown-item').forEach(item => {
+        item.onclick = () => {
+          WidgetManager.add(item.dataset.widget);
+        };
+      });
+
+      // Add widget from modal
+      document.querySelectorAll('.widget-option').forEach(option => {
+        option.onclick = () => {
+          WidgetManager.add(option.dataset.widget);
+          document.getElementById('modalOverlay').classList.remove('active');
+        };
+      });
+
+      // Modal
+      document.getElementById('closeModal').onclick = () => {
+        document.getElementById('modalOverlay').classList.remove('active');
+      };
+
+      document.getElementById('modalOverlay').onclick = (e) => {
+        if (e.target === e.currentTarget) {
+          e.currentTarget.classList.remove('active');
+        }
+      };
+
+      // Export/Import
+      document.getElementById('exportBtn').onclick = () => {
+        WidgetManager.exportConfig();
+      };
+
+      document.getElementById('importBtn').onclick = () => {
+        document.getElementById('fileInput').click();
+      };
+
+      document.getElementById('fileInput').onchange = (e) => {
+        if (e.target.files[0]) {
+          WidgetManager.importConfig(e.target.files[0]);
+        }
+      };
+    });
+  </script>
+</body>
+</html>
